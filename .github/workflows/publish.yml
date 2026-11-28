@@ -1,0 +1,47 @@
+name: Publish to npm
+
+# Publishes through npm Trusted Publishing (OIDC): the runner proves its
+# identity to npm with the workflow's id-token, so no npm token and no
+# interactive one-time password are involved.
+#
+# Configure once on npmjs.com: package → Settings → Trusted Publisher →
+# GitHub Actions, with these values:
+#   Organization or user : d-TWT-b
+#   Repository           : dsh-plugin-ysjf-materialdownload
+#   Workflow filename    : publish.yml
+#   Environment          : (leave empty)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Check that the tag matches the package version
+        run: |
+          set -euo pipefail
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          echo "package.json: ${PKG_VERSION}"
+          echo "tag         : ${GITHUB_REF_NAME}"
+          if [ "${PKG_VERSION}" != "${TAG_VERSION}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match package.json ${PKG_VERSION}"
+            exit 1
+          fi
+
+      - name: Publish
+        run: npm publish --provenance --access public
