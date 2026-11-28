@@ -34,6 +34,14 @@ import {
   waitForLogin,
   withPage,
 } from './lib/ysjf.js'
+import {
+  collectLinks,
+  collectLinksViaApi,
+  ensurePanFolder,
+  newRecord,
+  purchaseBatch,
+  transferOne,
+} from './lib/download.js'
 
 export const name = 'ysjf-cart'
 export const inject = ['tools']
@@ -227,6 +235,229 @@ export function apply(ctx, config = {}) {
         })
       } catch (error) {
         return fail(`登录失败：${error?.message ?? String(error)}`)
+      }
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'ysjf_download',
+    description: 'Buy a ysjf collection and copy every material into a Baidu Netdisk folder named after the collection. '
+      + 'Resumable: each call first buys whatever is still unbought, then collects the Baidu share link of each material, '
+      + 'then transfers up to maxItems materials, saving progress after each one; call it again to continue where it stopped. '
+      + 'A transient transfer failure is retried up to 3 times. The run stops and reports when Baidu raises a verification challenge, '
+      + 'when real-name verification is required, or when the cart is not empty. '
+      + 'Ask the human which license to buy before calling; do not guess.',
+    parameters: {
+      url: {
+        type: 'string',
+        required: true,
+        description: 'A collection URL such as https://www.ysjf.com/collection/c-000262618337930252288, or its c-… id.',
+      },
+      license: {
+        type: 'string',
+        required: true,
+        enum: LICENSE_IDS,
+        description: `License used for every purchase: ${LICENSE_HINT}.`,
+      },
+      maxItems: {
+        type: 'number',
+        description: 'How many materials to transfer in this call. Defaults to 5; each transfer takes about 7 seconds, so a call of 10 stays under two minutes.',
+      },
+      folderName: {
+        type: 'string',
+        description: 'Baidu Netdisk folder to transfer into. Defaults to the collection title.',
+      },
+    },
+    output: OUTPUT,
+    async execute(args) {
+      let cid
+      try {
+        cid = parseCollectionId(args.url)
+      } catch (error) {
+        return fail(`Not a collection URL: ${String(error.message)}`)
+      }
+      if (!LICENSE_IDS.includes(args.license)) {
+        return fail(`Unknown license "${args.license}". Use one of: ${LICENSE_HINT}.`)
+      }
+      const rawMax = Number(args.maxItems)
+      const maxItems = Number.isFinite(rawMax) ? Math.min(Math.max(rawMax, 0), 20) : 5
+      const startedAt = Date.now()
+
+      try {
+        return await withPage({ profileDir, headless: false }, async (page) => {
+          const user = await currentUser(page)
+          if (!user) return fail(NOT_SIGNED_IN)
+
+          const collection = await getCollection(page, cid)
+          const materials = collection.materials ?? []
+          const state = loadState(statePath)
+          state.downloads = state.downloads ?? {}
+          const record = state.downloads[cid] ?? newRecord(collection)
+          if (args.folderName) record.folder = args.folderName
+          state.downloads[cid] = record
+          const save = () => {
+            record.updatedAt = new Date().toISOString()
+            saveState(statePath, state)
+          }
+
+          const log = []
+          const byId = new Map(materials.map((m) => [m.id, m]))
+          const purchased = new Set(record.purchased)
+          const transferred = new Set(record.transferred)
+
+          // 0) adopt what the account already owns, so nothing is bought twice
+          try {
+            const owned = ownedIdsFor(await getOwnedContracts(page), args.license)
+            let adopted = 0
+            for (const m of materials) {
+              if (owned.has(m.id) && !purchased.has(m.id)) {
+                purchased.add(m.id)
+                adopted += 1
+              }
+            }
+            if (adopted) {
+              record.purchased = [...purchased]
+              log.push(`已拥有 ${adopted} 条，跳过购买`)
+              save()
+            }
+          } catch (error) {
+            log.push(`已购列表读取失败，按未购买处理（${error?.message ?? error}）`)
+          }
+
+          // 1) buy what is still unbought, one cart-load at a time
+          const unbought = materials.filter((m) => !purchased.has(m.id))
+          if (unbought.length) {
+            const batch = unbought.slice(0, CART_LIMIT)
+            const order = await purchaseBatch(page, batch, args.license)
+            if (!order.ok) {
+              save()
+              return fail(`下单未完成：${order.reason}`, {
+                collectionId: cid,
+                stage: 'purchase',
+                needsHuman: order.needsHuman === true,
+                remainingPurchase: unbought.length,
+              })
+            }
+            for (const m of order.added) purchased.add(m.id)
+            record.purchased = [...purchased]
+            record.orderIds.push(order.orderId)
+            log.push(`下单 ${order.added.length} 条（订单 ${order.orderId}）`)
+            save()
+          }
+
+          // 2) collect missing share links; the API path is about 200 ms each
+          const needLinks = materials.filter(
+            (m) => purchased.has(m.id) && !transferred.has(m.id) && !record.links[m.id],
+          )
+          if (needLinks.length) {
+            const contracts = await getOwnedContracts(page).catch(() => [])
+            const viaApi = await collectLinksViaApi(page, needLinks, contracts, args.license, getDownloadLink)
+            const missing = needLinks.filter((m) => !viaApi[m.name])
+            const viaUi = missing.length
+              ? await collectLinks(page, missing.slice(0, Math.max(maxItems, 5)).map((m) => m.name))
+              : {}
+            let got = 0
+            for (const m of needLinks) {
+              const hit = viaApi[m.name] ?? viaUi[m.name]
+              if (hit?.url) {
+                record.links[m.id] = { name: m.name, url: hit.url, code: hit.code ?? null }
+                got += 1
+              } else {
+                record.failed[m.id] = { name: m.name, error: hit?.error ?? 'no link', attempts: 0 }
+              }
+            }
+            log.push(`取到 ${got} 个下载链接`)
+            save()
+          }
+
+          // 3) transfer, retrying transient failures
+          const queue = materials
+            .filter((m) => record.links[m.id] && !transferred.has(m.id))
+            .slice(0, maxItems)
+          let riskStop = false
+          let okCount = 0
+          const errors = []
+          if (queue.length) {
+            if (!record.folderReady) {
+              record.folderReady = await ensurePanFolder(page, record.folder)
+              save()
+              if (!record.folderReady) {
+                return fail(`百度网盘里建不了文件夹「${record.folder}」`, { collectionId: cid, stage: 'folder' })
+              }
+            }
+            for (const m of queue) {
+              const link = record.links[m.id]
+              let last = null
+              for (let attempt = 1; attempt <= 3; attempt++) {
+                const res = await transferOne(page, link.url, record.folder, timeouts, attempt)
+                last = res
+                if (res.ok) {
+                  transferred.add(m.id)
+                  record.transferred = [...transferred]
+                  delete record.failed[m.id]
+                  okCount += 1
+                  save()
+                  break
+                }
+                if (res.risk) { riskStop = true; break }
+                if (res.dead) {
+                  record.failed[m.id] = { name: m.name, error: res.reason, attempts: attempt, permanent: true }
+                  break
+                }
+                await page.waitForTimeout(2000)
+              }
+              if (riskStop) break
+              if (!transferred.has(m.id) && !record.failed[m.id]?.permanent) {
+                const prev = record.failed[m.id]?.attempts ?? 0
+                record.failed[m.id] = {
+                  name: m.name,
+                  error: last?.reason ?? 'unknown',
+                  slow: last?.slow === true,
+                  attempts: prev + 3,
+                }
+                errors.push(m.name)
+                save()
+              }
+            }
+          }
+
+          const total = materials.length
+          const remaining = total - transferred.size
+          const parts = []
+          if (log.length) parts.push(log.join('；') + '。')
+          if (queue.length) parts.push(`本轮转存 ${okCount}/${queue.length} 条。`)
+          parts.push(`合集 ${total} 条：已购买 ${purchased.size}，已转存 ${transferred.size}，剩余 ${remaining}。`)
+          if (riskStop) parts.push('百度触发了验证（滑块/短信），已停止。请在可见窗口里手动完成验证后再次调用。')
+          else if (remaining > 0) parts.push('再次调用本工具可继续处理剩余素材。')
+          else parts.push('该合集已全部转存完成。')
+          if (errors.length) parts.push(`失败 ${errors.length} 条：${errors.slice(0, 5).join('、')}。`)
+          const slowFailures = Object.values(record.failed).filter((f) => f.slow && !f.permanent).length
+          if (slowFailures) {
+            parts.push(`其中 ${slowFailures} 条是页面等待超时——通常说明这台机器或网络较慢，`
+              + `可在配置里调大 pageTimeoutMs / actionTimeoutMs 后重跑，这些条目会自动重试。`)
+          }
+
+          save()
+          return {
+            ok: !riskStop,
+            summary: parts.join(' '),
+            details: {
+              collectionId: cid,
+              folder: record.folder,
+              total,
+              purchased: purchased.size,
+              transferred: transferred.size,
+              remaining,
+              orders: record.orderIds,
+              riskStop,
+              failedCount: Object.keys(record.failed).length,
+              failed: Object.values(record.failed).slice(0, 10),
+              elapsedMs: Date.now() - startedAt,
+            },
+          }
+        })
+      } catch (error) {
+        return fail(`下载流程出错：${error?.message ?? String(error)}`)
       }
     },
   }))
