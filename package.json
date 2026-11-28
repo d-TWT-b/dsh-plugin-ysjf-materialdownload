@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-ysjf-materialdownload",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "type": "module",
   "description": "Buy a 影视飓风 (ysjf.com) stock-footage collection and copy its Baidu Netdisk share links into a Netdisk folder.",
   "license": "MIT",
@@ -38,6 +38,8 @@
     "LICENSE"
   ],
   "dsh": {
-    "bundle": { "patch": "./cordis.patch.yml" }
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
   }
 }
