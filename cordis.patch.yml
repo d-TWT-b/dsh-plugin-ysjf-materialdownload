@@ -1,0 +1,5 @@
+- insert:
+    - id: ysjf-cart
+      name: 'dsh-plugin-ysjf-materialdownload'
+      config:
+        headless: true

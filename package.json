@@ -1,0 +1,25 @@
+{
+  "name": "@local/ysjf-cart",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Batch-add a YSJF collection to the shopping cart at a chosen license, resuming after the cart is cleared.",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

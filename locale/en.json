@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "YSJF cart and netdisk",
+    "description": "Buys a 影视飓风 (ysjf.com) stock-footage collection at a licence you pick, completes the ¥0 order, then copies every material's Baidu Netdisk share link into a Netdisk folder named after the collection. Resumable in batches and safe to stop. Needs a signed-in ysjf.com session and a signed-in Baidu Netdisk session; signing in here signs the ysjf account out of other browsers. Talks only to ysjf.com and pan.baidu.com. A Baidu captcha is never solved automatically, and paid licenses cost real money."
+  }
+}
