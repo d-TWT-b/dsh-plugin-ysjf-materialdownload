@@ -1,9 +1,27 @@
 {
-  "name": "@local/ysjf-cart",
-  "version": "1.0.0",
-  "private": true,
+  "name": "dsh-plugin-ysjf-materialdownload",
+  "version": "1.1.0",
   "type": "module",
-  "description": "Batch-add a YSJF collection to the shopping cart at a chosen license, resuming after the cart is cleared.",
+  "description": "Buy a 影视飓风 (ysjf.com) stock-footage collection and copy its Baidu Netdisk share links into a Netdisk folder.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/d-TWT-b/dsh-plugin-ysjf-materialdownload.git"
+  },
+  "homepage": "https://github.com/d-TWT-b/dsh-plugin-ysjf-materialdownload#readme",
+  "bugs": {
+    "url": "https://github.com/d-TWT-b/dsh-plugin-ysjf-materialdownload/issues"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "ysjf",
+    "影视飓风",
+    "baidu-netdisk",
+    "stock-footage"
+  ],
+  "engines": {
+    "dsh": ">=0.2.1"
+  },
   "exports": {
     ".": "./index.js",
     "./locale/*.json": "./locale/*.json",
@@ -14,12 +32,12 @@
     "lib",
     "cordis.patch.yml",
     "locale/*.json",
-    "docs",
-    "icon.svg"
+    "icon.svg",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
   ],
   "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    }
+    "bundle": { "patch": "./cordis.patch.yml" }
   }
 }
