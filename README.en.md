@@ -44,7 +44,7 @@ npx dsh-plugin-ysjf-materialdownload <collection-url> --license personal_learnin
 ysjf-download --open https://pan.baidu.com --wait 300
 ```
 
-Full guide (Chinese): [docs/USAGE.zh.md](docs/USAGE.zh.md).
+Full guide: [docs/USAGE.en.md](docs/USAGE.en.md) · [中文](docs/USAGE.zh.md).
 
 ## Requirements
 
