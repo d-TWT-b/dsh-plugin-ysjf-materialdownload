@@ -40,7 +40,9 @@ Options
   --profile <dir>    browser profile directory (default: ~/.dsh/ysjf-cart-profile)
   --log <path>       progress log file (default: ysjf-download.log)
   --login            open a visible window to sign in to ysjf.com, then exit
-  --wait <seconds>   how long --login waits for you (default 180)
+  --open <url>       open the profile's browser at any URL (use it to sign in to
+                     Baidu Netdisk, which this tool never handles credentials for)
+  --wait <seconds>   how long --login / --open keeps the window open (default 180)
   --help             show this help
 
 Notes
@@ -93,6 +95,28 @@ if (args.login) {
 }
 
 const target = args._[0]
+
+// A general "open this page in the profile's browser and wait" mode. Baidu
+// Netdisk needs a human sign-in, and this tool deliberately never touches that
+// account's credentials, so the human does it in this window.
+if (args.open) {
+  const url = typeof args.open === 'string' ? args.open : 'https://pan.baidu.com'
+  const waitMs = Math.max(10, Math.min(Number(args.wait) || 180, 1800)) * 1000
+  line(`opening ${url} — finish any sign-in there; the window closes in ${Math.round(waitMs / 1000)}s`)
+  try {
+    await withPage({ profileDir, headless: false, startUrl: url }, async () => {
+      await new Promise((resolve) => setTimeout(resolve, waitMs))
+    })
+    line('window closed')
+    logStream.end()
+    process.exit(0)
+  } catch (error) {
+    line(`failed to open the window: ${error?.message ?? error}`)
+    logStream.end()
+    process.exit(1)
+  }
+}
+
 if (!target) { console.error(HELP); process.exit(2) }
 
 const license = typeof args.license === 'string' ? args.license : 'personal_learning'

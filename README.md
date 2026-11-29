@@ -38,8 +38,15 @@ npx dsh-plugin-ysjf-materialdownload <合集URL> --license personal_learning --f
 | `--folder` | 网盘文件夹名，默认合集标题 |
 | `--profile` | 浏览器配置目录，默认 `~/.dsh/ysjf-cart-profile` |
 | `--log` | 进度日志路径，默认 `ysjf-download.log` |
+| `--open <url>` | 用同一配置目录打开任意网址，用来登录百度 |
 
-百度网盘需要事先在同一配置目录里登录好；`--login` 只处理影视飓风那边。
+登录百度：
+
+```bash
+ysjf-download --open https://pan.baidu.com --wait 300
+```
+
+完整说明见 [docs/USAGE.zh.md](docs/USAGE.zh.md)。
 
 ## 前提
 

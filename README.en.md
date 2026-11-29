@@ -38,8 +38,13 @@ npx dsh-plugin-ysjf-materialdownload <collection-url> --license personal_learnin
 | `--folder` | Netdisk folder name, default: the collection title |
 | `--profile` | browser profile directory, default `~/.dsh/ysjf-cart-profile` |
 | `--log` | progress log path, default `ysjf-download.log` |
+| `--open <url>` | open any URL in that same profile, which is how you sign in to Baidu |
 
-Sign in to Baidu Netdisk in that same profile beforehand; `--login` only handles ysjf.com.
+```bash
+ysjf-download --open https://pan.baidu.com --wait 300
+```
+
+Full guide (Chinese): [docs/USAGE.zh.md](docs/USAGE.zh.md).
 
 ## Requirements
 
