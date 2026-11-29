@@ -19,6 +19,28 @@ Buy a [影视飓风 (ysjf.com)](https://www.ysjf.com) stock-footage collection i
 2. The agent calls `ysjf_collection` and **asks which licence** to buy.
 3. It then calls `ysjf_download`, which works in batches of `maxItems` and reports purchased / transferred / remaining. Call it again to continue.
 
+## Command line (no model in the loop)
+
+The package ships a `ysjf-download` command, so a whole batch needs no model turns:
+
+```bash
+npx dsh-plugin-ysjf-materialdownload --login          # once: sign in to ysjf.com
+npx dsh-plugin-ysjf-materialdownload <collection-url> --license personal_learning --first 15
+```
+
+| Option | Meaning |
+|---|---|
+| `--license` | which licence to buy, default `personal_learning` |
+| `--first N` / `--random N` | take the first N, or N at random |
+| `--limit N` | transfer at most N in this run |
+| `--resume` | continue the subset a previous run selected |
+| `--retry-failed` | clear failure marks and try those materials again |
+| `--folder` | Netdisk folder name, default: the collection title |
+| `--profile` | browser profile directory, default `~/.dsh/ysjf-cart-profile` |
+| `--log` | progress log path, default `ysjf-download.log` |
+
+Sign in to Baidu Netdisk in that same profile beforehand; `--login` only handles ysjf.com.
+
 ## Requirements
 
 - **A signed-in ysjf.com session.** Adding to the cart and fetching links both require it. When it is missing, the tools say so and point at `ysjf_sign_in`.

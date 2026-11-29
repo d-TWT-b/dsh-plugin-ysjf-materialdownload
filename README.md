@@ -19,6 +19,28 @@
 2. agent 先用 `ysjf_collection` 报告素材数和授权选项，**问你选哪种授权**。
 3. 选好后调用 `ysjf_download`，它按 `maxItems` 分批推进；每次返回已购买 / 已转存 / 剩余，再调一次就继续。
 
+## 命令行（不经过 AI，最省钱）
+
+包里带一个 `ysjf-download` 命令，整批跑完不需要模型参与：
+
+```bash
+npx dsh-plugin-ysjf-materialdownload --login          # 第一次：打开窗口登录影视飓风
+npx dsh-plugin-ysjf-materialdownload <合集URL> --license personal_learning --first 15
+```
+
+| 参数 | 作用 |
+|---|---|
+| `--license` | 授权方式，默认 `personal_learning` |
+| `--first N` / `--random N` | 取前 N 条 / 随机 N 条 |
+| `--limit N` | 本轮最多转存 N 条 |
+| `--resume` | 续跑上次选中的那批 |
+| `--retry-failed` | 重置失败标记后重试 |
+| `--folder` | 网盘文件夹名，默认合集标题 |
+| `--profile` | 浏览器配置目录，默认 `~/.dsh/ysjf-cart-profile` |
+| `--log` | 进度日志路径，默认 `ysjf-download.log` |
+
+百度网盘需要事先在同一配置目录里登录好；`--login` 只处理影视飓风那边。
+
 ## 前提
 
 - **影视飓风必须登录**：加购和取链接都要求会话。未登录时工具会提示调用 `ysjf_sign_in`。
