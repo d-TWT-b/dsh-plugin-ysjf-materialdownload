@@ -38,6 +38,8 @@ Options
   --retry-failed     clear failure marks so those materials are attempted again
   --folder <name>    Baidu folder name (default: the collection title)
   --profile <dir>    browser profile directory (default: ~/.dsh/ysjf-cart-profile)
+  --browser <name>   which installed browser to drive: msedge (default), chrome,
+                     or auto (try msedge, then chrome)
   --log <path>       progress log file (default: ysjf-download.log)
   --login            open a visible window to sign in to ysjf.com, then exit
   --open <url>       open the profile's browser at any URL (use it to sign in to
@@ -71,6 +73,7 @@ if (args.help) { console.log(HELP); process.exit(0) }
 
 const profileDir = typeof args.profile === 'string' ? args.profile : path.join(os.homedir(), '.dsh', 'ysjf-cart-profile')
 const logPath = typeof args.log === 'string' ? args.log : 'ysjf-download.log'
+const channels = typeof args.browser === 'string' && args.browser !== 'auto' ? [args.browser] : undefined
 const logStream = fs.createWriteStream(logPath, { flags: 'a' })
 const line = (message) => {
   const stamp = new Date().toISOString().slice(11, 19)
@@ -82,7 +85,7 @@ const line = (message) => {
 if (args.login) {
   const waitMs = Math.max(15, Math.min(Number(args.wait) || 180, 600)) * 1000
   line(`opening ${LOGIN_URL} — sign in there; the window closes by itself`)
-  const user = await withPage({ profileDir, headless: false, startUrl: LOGIN_URL }, async (page) => {
+  const user = await withPage({ profileDir, headless: false, startUrl: LOGIN_URL, channels }, async (page) => {
     const existing = await currentUser(page)
     if (existing) return existing
     return waitForLogin(page, waitMs)
@@ -104,7 +107,7 @@ if (args.open) {
   const waitMs = Math.max(10, Math.min(Number(args.wait) || 180, 1800)) * 1000
   line(`opening ${url} — finish any sign-in there; the window closes in ${Math.round(waitMs / 1000)}s`)
   try {
-    await withPage({ profileDir, headless: false, startUrl: url }, async () => {
+    await withPage({ profileDir, headless: false, startUrl: url, channels }, async () => {
       await new Promise((resolve) => setTimeout(resolve, waitMs))
     })
     line('window closed')
@@ -132,7 +135,7 @@ const startedAt = Date.now()
 
 line(`collection ${cid} | license ${license} | limit ${limit === Infinity ? 'all' : limit}`)
 
-const result = await withPage({ profileDir, headless: false }, async (page) => {
+const result = await withPage({ profileDir, headless: false, channels }, async (page) => {
   const user = await currentUser(page)
   if (!user) {
     line('not signed in: run `ysjf-download --login` once, then retry')

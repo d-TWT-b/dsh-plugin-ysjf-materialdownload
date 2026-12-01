@@ -117,7 +117,15 @@ export function apply(ctx, config = {}) {
   const headless = config.headless !== false
   const statePath = stateFile(profileDir)
 
-  const options = () => ({ profileDir, headless })
+  // Which installed browser to drive. `channel` pins one; `browserChannels`
+  // gives an ordered fallback list; the default tries Edge then Chrome.
+  const configuredChannels = Array.isArray(config.browserChannels) && config.browserChannels.length
+    ? config.browserChannels
+    : typeof config.channel === 'string' && config.channel
+      ? [config.channel]
+      : undefined
+
+  const options = () => ({ profileDir, headless, channels: configuredChannels })
 
   // Slow machines and slow links get longer budgets; later attempts widen them further.
   const timeouts = {

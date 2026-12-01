@@ -37,6 +37,7 @@ npx dsh-plugin-ysjf-materialdownload <合集URL> --license personal_learning --f
 | `--retry-failed` | 重置失败标记后重试 |
 | `--folder` | 网盘文件夹名，默认合集标题 |
 | `--profile` | 浏览器配置目录，默认 `~/.dsh/ysjf-cart-profile` |
+| `--browser` | 用哪个已装浏览器：`msedge`（默认）/ `chrome` / `auto` |
 | `--log` | 进度日志路径，默认 `ysjf-download.log` |
 | `--open <url>` | 用同一配置目录打开任意网址，用来登录百度 |
 
@@ -50,6 +51,7 @@ ysjf-download --open https://pan.baidu.com --wait 300
 
 ## 前提
 
+- **浏览器**：默认先找 Edge，找不到再找 Chrome，两者都没有会明确报错。Firefox 不支持——Playwright 驱动的是它自己打包的 Firefox，不是系统里那个。你日常用哪个浏览器不影响它，插件用的是独立配置目录。
 - **影视飓风必须登录**：加购和取链接都要求会话。未登录时工具会提示调用 `ysjf_sign_in`。
 - **百度网盘必须登录**：转存前请先在浏览器里登录百度网盘，插件不会替你输百度账号。
 - 影视飓风同一账号只允许一个有效会话：在这里登录会把该账号从其他浏览器踢下线。
@@ -87,4 +89,7 @@ ysjf-download --open https://pan.baidu.com --wait 300
     headless: true
     pageTimeoutMs: 30000      # 单次页面加载预算
     actionTimeoutMs: 20000    # 单步操作预算
+    browserChannels:          # 按顺序尝试的浏览器，默认 Edge → Chrome
+      - msedge
+      - chrome
 ```

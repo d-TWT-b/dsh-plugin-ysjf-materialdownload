@@ -88,6 +88,7 @@ https://www.ysjf.com/collection/c-000126357888633802752
 | `--retry-failed` | clear failure marks so those materials are retried | — |
 | `--folder <name>` | Netdisk folder name | collection title |
 | `--profile <dir>` | browser profile directory | `~/.dsh/ysjf-cart-profile` |
+| `--browser <name>` | which installed browser to drive: `msedge` / `chrome` / `auto` | `auto` (Edge, then Chrome) |
 | `--log <path>` | progress log path | `ysjf-download.log` |
 | `--login` | open a window to sign in to ysjf.com, then exit | — |
 | `--open <url>` | open any URL in the same profile (use it for Baidu) | — |

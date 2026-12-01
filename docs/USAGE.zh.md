@@ -88,6 +88,7 @@ https://www.ysjf.com/collection/c-000126357888633802752
 | `--retry-failed` | 清掉失败标记，重试那些条目 | — |
 | `--folder <name>` | 网盘文件夹名 | 合集标题 |
 | `--profile <dir>` | 浏览器配置目录 | `~/.dsh/ysjf-cart-profile` |
+| `--browser <name>` | 用哪个已装浏览器：`msedge` / `chrome` / `auto` | `auto`（先 Edge 后 Chrome） |
 | `--log <path>` | 进度日志路径 | `ysjf-download.log` |
 | `--login` | 打开窗口登录影视飓风后退出 | — |
 | `--open <url>` | 用同一配置目录打开任意网址（登录百度用） | — |
